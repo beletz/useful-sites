@@ -1,5 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js";
-import { initMemo, setMemos, clearMemos, hasMemo, openMemo } from "./memo.js";
+import { initMemo, setMemos, setMemoError, clearMemos, hasMemo, openMemo } from "./memo.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DEMO = String(firebaseConfig.apiKey || "").startsWith("여기에");
@@ -112,8 +112,13 @@ function setLoggedIn(user) {
   $("who").textContent = user ? (user.displayName || user.email || "관리자") + " 님" : "";
   if (stopMemos) { stopMemos(); stopMemos = null; }
   clearMemos();
-  if (user) stopMemos = store.watchMemos(setMemos);
+  if (user) startMemos();
   render();
+}
+
+function startMemos() {
+  if (stopMemos) stopMemos();
+  stopMemos = store.watchMemos(setMemos, setMemoError);
 }
 
 let toastTimer;
@@ -149,7 +154,7 @@ function demoStore() {
   const memoMap = () => JSON.parse(localStorage.getItem(MKEY) || "{}");
   const memoSave = (m) => { localStorage.setItem(MKEY, JSON.stringify(m)); if (memoCb) memoCb(m); };
   return {
-    watchMemos: (cb) => { memoCb = cb; cb(memoMap()); return () => { memoCb = null; }; },
+    watchMemos: (cb, _onErr) => { memoCb = cb; cb(memoMap()); return () => { memoCb = null; }; },
     setMemo: async (id, box) => memoSave({ ...memoMap(), [id]: box }),
     delMemo: async (id) => { const m = memoMap(); delete m[id]; memoSave(m); },
     add: async (d) => save([{ ...d, id: String(Date.now()), createdAt: Date.now() }, ...sites]),
@@ -181,11 +186,11 @@ async function firebaseStore() {
     // store가 정해진 뒤에 로그인 상태를 듣기 시작해요
     start: () => au.onAuthStateChanged(auth, setLoggedIn),
     // 메모는 관리자만 읽을 수 있어요(보안 규칙)
-    watchMemos: (cb) => fs.onSnapshot(memoCol, (snap) => {
+    watchMemos: (cb, onErr) => fs.onSnapshot(memoCol, (snap) => {
       const m = {};
       snap.docs.forEach((d) => { m[d.id] = d.data(); });
       cb(m);
-    }, (err) => { console.error(err); toast(err.code === "permission-denied" ? "메모는 관리자만 볼 수 있어요" : "메모를 못 불러왔어요"); }),
+    }, (err) => { console.error("메모 불러오기 실패:", err); onErr(err); }),
     setMemo: (id, box) => fs.setDoc(fs.doc(db, "memos", id), { ...box, updatedAt: fs.serverTimestamp() }),
     delMemo: (id) => fs.deleteDoc(fs.doc(db, "memos", id)),
     add: (d) => fs.addDoc(col, { ...d, createdAt: fs.serverTimestamp() }),
@@ -226,6 +231,7 @@ initMemo({
   delMemo: (id) => store.delMemo(id),
   toast,
   onChange: render,
+  retry: () => { if (loggedIn) startMemos(); },
 });
 
 store = DEMO ? demoStore() : await firebaseStore().catch((e) => { console.error(e); toast("Firebase에 연결하지 못했어요"); return demoStore(); });
