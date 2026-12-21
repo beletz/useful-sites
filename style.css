@@ -42,6 +42,7 @@ button, input { font: inherit; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { background: #4dabf7; color: #fff; font-size: 20px; box-shadow: 0 4px 0 #1c7ed6; }
 .btn.ghost { background: #fff; color: #555; border: 2px solid #e9ecef; }
+.btn.install { background: #69db7c; color: #fff; box-shadow: 0 4px 0 #37b24d; }
 
 .cats { max-width: 1100px; margin: 0 auto 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -120,6 +121,13 @@ dialog textarea:focus { border-color: #4dabf7; }
 .btn.danger { color: #fa5252; border-color: #ffc9c9; }
 .btn.left { margin-right: auto; }
 .help { color: #666; margin: -6px 0 14px; line-height: 1.5; }
+.steps { padding-left: 22px; line-height: 1.9; margin: 0 0 18px; }
+.share { display: inline-block; padding: 0 6px; border: 2px solid #4dabf7; border-radius: 6px; color: #4dabf7; }
+
+/* 설치한 앱으로 열었을 때: 휴대폰 위쪽 시계 자리만큼 띄우기 */
+@media (display-mode: standalone) {
+  body { padding-top: env(safe-area-inset-top); }
+}
 .form-msg { color: #fa5252; min-height: 1.2em; margin: 0 0 8px; }
 .row { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 

@@ -182,6 +182,8 @@ async function firebaseStore() {
   }, (err) => { console.error(err); toast("사이트 목록을 못 불러왔어요"); });
 
   const memoCol = fs.collection(db, "memos");
+  // 로그인 화면에서 돌아왔을 때 결과 받기
+  au.getRedirectResult(auth).catch((e) => { console.error(e); toast("로그인하지 못했어요. 다시 해 주세요"); });
   return {
     // store가 정해진 뒤에 로그인 상태를 듣기 시작해요
     start: () => au.onAuthStateChanged(auth, setLoggedIn),
@@ -195,7 +197,17 @@ async function firebaseStore() {
     delMemo: (id) => fs.deleteDoc(fs.doc(db, "memos", id)),
     add: (d) => fs.addDoc(col, { ...d, createdAt: fs.serverTimestamp() }),
     remove: (id) => fs.deleteDoc(fs.doc(db, "sites", id)),
-    login: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
+    login: async () => {
+      const provider = new au.GoogleAuthProvider();
+      try {
+        await au.signInWithPopup(auth, provider);
+      } catch (e) {
+        // 팝업을 쓸 수 없는 곳이면 로그인 화면으로 넘어갔다가 돌아와요
+        if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+          await au.signInWithRedirect(auth, provider);
+        } else throw e;
+      }
+    },
     logout: () => au.signOut(auth),
   };
 }

@@ -8,12 +8,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#fff8e7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="사이트 모음">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <header class="top">
     <h1>🔖 유용한 사이트 모음</h1>
     <div class="top-right">
       <span id="who" class="who"></span>
+      <button id="installBtn" class="btn install" hidden>📲 앱 설치</button>
       <button id="loginBtn" class="btn ghost">관리자 로그인</button>
       <button id="logoutBtn" class="btn ghost" hidden>로그아웃</button>
     </div>
@@ -101,8 +110,19 @@
     </form>
   </dialog>
 
+  <dialog id="iosDialog">
+    <h2>아이폰에 앱 설치하기</h2>
+    <ol class="steps">
+      <li><b>사파리</b>로 이 사이트를 열어요.</li>
+      <li>아래쪽(아이패드는 위쪽)의 <b>공유 버튼</b> <span class="share">⬆</span> 을 눌러요.</li>
+      <li><b>홈 화면에 추가</b>를 누르고 오른쪽 위 <b>추가</b>를 눌러요.</li>
+    </ol>
+    <div class="row"><button type="button" id="iosClose" class="btn primary">알겠어요</button></div>
+  </dialog>
+
   <div id="toast" class="toast"></div>
 
+  <script type="module" src="pwa.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
