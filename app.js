@@ -1,4 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js";
+import { initMemo, setMemos, clearMemos, hasMemo, openMemo } from "./memo.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DEMO = String(firebaseConfig.apiKey || "").startsWith("여기에");
@@ -7,7 +8,8 @@ const $ = (id) => document.getElementById(id);
 let sites = [];
 let currentCat = "전체";
 let loggedIn = false;
-let store; // { add, remove, login, logout }
+let store; // { add, remove, login, logout, watchMemos, setMemo, delMemo }
+let stopMemos = null; // 메모 목록 듣기를 멈추는 함수
 const seen = new Set(); // 이미 보여 준 카드는 다시 움직이지 않게
 
 /* ---------- 주소 다듬기 ---------- */
@@ -73,12 +75,25 @@ function render() {
     if (s.category) a.append(Object.assign(document.createElement("span"), { className: "tag", textContent: s.category }));
 
     if (loggedIn) {
+      const has = hasMemo(s.id);
+      const memo = Object.assign(document.createElement("button"), {
+        className: "memo" + (has ? " has" : ""),
+        title: has ? "메모 보기" : "메모 쓰기",
+        textContent: has ? "🔒" : "📝",
+      });
+      memo.onclick = (e) => { e.preventDefault(); e.stopPropagation(); openMemo(s); };
+      a.append(memo);
+
       const del = Object.assign(document.createElement("button"), { className: "del", title: "지우기", textContent: "✕" });
       del.onclick = async (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (!confirm(`'${s.title}'을(를) 지울까요?`)) return;
-        try { await store.remove(s.id); toast("지웠어요"); } catch (err) { failToast(err); }
+        try {
+          if (hasMemo(s.id)) await store.delMemo(s.id);
+          await store.remove(s.id);
+          toast("지웠어요");
+        } catch (err) { failToast(err); }
       };
       a.append(del);
     }
@@ -95,6 +110,9 @@ function setLoggedIn(user) {
   $("logoutBtn").hidden = !loggedIn;
   $("openAdd").hidden = !loggedIn;
   $("who").textContent = user ? (user.displayName || user.email || "관리자") + " 님" : "";
+  if (stopMemos) { stopMemos(); stopMemos = null; }
+  clearMemos();
+  if (user) stopMemos = store.watchMemos(setMemos);
   render();
 }
 
@@ -126,7 +144,14 @@ function demoStore() {
   }
   $("demoNote").hidden = false;
   render();
+  const MKEY = "useful-sites-demo-memos";
+  let memoCb = null;
+  const memoMap = () => JSON.parse(localStorage.getItem(MKEY) || "{}");
+  const memoSave = (m) => { localStorage.setItem(MKEY, JSON.stringify(m)); if (memoCb) memoCb(m); };
   return {
+    watchMemos: (cb) => { memoCb = cb; cb(memoMap()); return () => { memoCb = null; }; },
+    setMemo: async (id, box) => memoSave({ ...memoMap(), [id]: box }),
+    delMemo: async (id) => { const m = memoMap(); delete m[id]; memoSave(m); },
     add: async (d) => save([{ ...d, id: String(Date.now()), createdAt: Date.now() }, ...sites]),
     remove: async (id) => save(sites.filter((s) => s.id !== id)),
     login: async () => setLoggedIn({ displayName: "연습 관리자" }),
@@ -151,9 +176,18 @@ async function firebaseStore() {
     render();
   }, (err) => { console.error(err); toast("사이트 목록을 못 불러왔어요"); });
 
-  au.onAuthStateChanged(auth, setLoggedIn);
-
+  const memoCol = fs.collection(db, "memos");
   return {
+    // store가 정해진 뒤에 로그인 상태를 듣기 시작해요
+    start: () => au.onAuthStateChanged(auth, setLoggedIn),
+    // 메모는 관리자만 읽을 수 있어요(보안 규칙)
+    watchMemos: (cb) => fs.onSnapshot(memoCol, (snap) => {
+      const m = {};
+      snap.docs.forEach((d) => { m[d.id] = d.data(); });
+      cb(m);
+    }, (err) => { console.error(err); toast(err.code === "permission-denied" ? "메모는 관리자만 볼 수 있어요" : "메모를 못 불러왔어요"); }),
+    setMemo: (id, box) => fs.setDoc(fs.doc(db, "memos", id), { ...box, updatedAt: fs.serverTimestamp() }),
+    delMemo: (id) => fs.deleteDoc(fs.doc(db, "memos", id)),
     add: (d) => fs.addDoc(col, { ...d, createdAt: fs.serverTimestamp() }),
     remove: (id) => fs.deleteDoc(fs.doc(db, "sites", id)),
     login: () => au.signInWithPopup(auth, new au.GoogleAuthProvider()),
@@ -187,4 +221,12 @@ $("addForm").addEventListener("submit", async (e) => {
   finally { if (btn) btn.disabled = false; }
 });
 
+initMemo({
+  setMemo: (id, box) => store.setMemo(id, box),
+  delMemo: (id) => store.delMemo(id),
+  toast,
+  onChange: render,
+});
+
 store = DEMO ? demoStore() : await firebaseStore().catch((e) => { console.error(e); toast("Firebase에 연결하지 못했어요"); return demoStore(); });
+if (store.start) store.start();

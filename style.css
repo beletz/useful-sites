@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: "Jua", sans-serif;
@@ -82,12 +83,20 @@ button, input { font: inherit; }
 }
 .card:hover .del, .card .del:focus { opacity: 1; }
 .card .del:hover { background: #ff6b6b; color: #fff; }
-@media (hover: none) { .card .del { opacity: 1; } }
+.card .memo {
+  position: absolute; top: 8px; left: 8px; width: 30px; height: 30px;
+  border: 0; border-radius: 50%; background: #f1f3f5; cursor: pointer; font-size: 15px;
+  opacity: 0; transition: opacity .15s, background .15s;
+}
+.card .memo.has { opacity: 1; background: #fff3bf; }
+.card:hover .memo, .card .memo:focus { opacity: 1; }
+.card .memo:hover { background: #ffd43b; }
+@media (hover: none) { .card .del, .card .memo { opacity: 1; } }
 
 .empty { text-align: center; color: #aaa; font-size: 22px; margin-top: 50px; }
 
 dialog {
-  border: 0; border-radius: 22px; padding: 28px; width: min(440px, 92vw);
+  border: 0; border-radius: 22px; padding: 28px; width: min(500px, 94vw);
   box-shadow: 0 20px 50px rgba(0,0,0,.2);
 }
 dialog[open] { animation: pop .25s ease; }
@@ -100,8 +109,19 @@ dialog input {
 }
 dialog input:focus { border-color: #4dabf7; }
 .need { color: #ff6b6b; }
+dialog textarea {
+  display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: inherit; font-size: 18px;
+  border: 2px solid #dee2e6; border-radius: 12px; outline: none; resize: vertical;
+}
+dialog textarea:focus { border-color: #4dabf7; }
+.with-btn { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.with-btn input { margin-top: 0; flex: 1; min-width: 0; }
+.btn.small { padding: 10px 12px; font-size: 16px; white-space: nowrap; }
+.btn.danger { color: #fa5252; border-color: #ffc9c9; }
+.btn.left { margin-right: auto; }
+.help { color: #666; margin: -6px 0 14px; line-height: 1.5; }
 .form-msg { color: #fa5252; min-height: 1.2em; margin: 0 0 8px; }
-.row { display: flex; justify-content: flex-end; gap: 10px; }
+.row { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
 .toast {
   position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px);

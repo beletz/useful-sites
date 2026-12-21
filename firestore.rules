@@ -1,4 +1,3 @@
-rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
@@ -18,6 +17,10 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 60
         && request.resource.data.category is string
         && request.resource.data.category.size() <= 20;
+    }
+
+    match /memos/{id} {
+      allow read, write: if isAdmin();
     }
   }
 }

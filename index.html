@@ -54,6 +54,53 @@
     </form>
   </dialog>
 
+  <dialog id="lockDialog">
+    <form id="lockForm" method="dialog">
+      <h2 id="lockTitle">메모 잠금 풀기</h2>
+      <p id="lockHelp" class="help"></p>
+      <label>잠금 비밀번호
+        <input id="lockPass" type="password" autocomplete="off" required>
+      </label>
+      <label id="lockPass2Wrap">한 번 더 입력
+        <input id="lockPass2" type="password" autocomplete="off">
+      </label>
+      <p id="lockMsg" class="form-msg"></p>
+      <div class="row">
+        <button type="button" id="lockCancel" class="btn ghost">취소</button>
+        <button type="submit" class="btn primary">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="memoDialog">
+    <form id="memoForm" method="dialog" autocomplete="off">
+      <h2 id="memoTitle">메모</h2>
+      <label>아이디
+        <span class="with-btn">
+          <input id="mId" type="text" autocomplete="off" maxlength="200">
+          <button type="button" id="mIdCopy" class="btn ghost small">복사</button>
+        </span>
+      </label>
+      <label>비밀번호
+        <span class="with-btn">
+          <input id="mPw" type="password" autocomplete="new-password" maxlength="200">
+          <button type="button" id="mPwShow" class="btn ghost small">보기</button>
+          <button type="button" id="mPwCopy" class="btn ghost small">복사</button>
+        </span>
+      </label>
+      <label>메모
+        <textarea id="mNote" rows="4" maxlength="2000"></textarea>
+      </label>
+      <p id="memoMsg" class="form-msg"></p>
+      <div class="row">
+        <button type="button" id="memoLock" class="btn ghost left">🔒 잠그기</button>
+        <button type="button" id="memoDelete" class="btn ghost danger">메모 지우기</button>
+        <button type="button" id="memoCancel" class="btn ghost">닫기</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast"></div>
 
   <script type="module" src="app.js"></script>
