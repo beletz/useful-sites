@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>유용한 사이트 모음</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>🔖 유용한 사이트 모음</h1>
+    <div class="top-right">
+      <span id="who" class="who"></span>
+      <button id="loginBtn" class="btn ghost">관리자 로그인</button>
+      <button id="logoutBtn" class="btn ghost" hidden>로그아웃</button>
+    </div>
+  </header>
+
+  <p id="demoNote" class="demo-note" hidden>
+    지금은 <b>연습 모드</b>예요. 이 컴퓨터에만 저장돼요. <code>firebase-config.js</code>를 채우면 진짜로 저장됩니다.
+  </p>
+
+  <section class="tools">
+    <input id="search" type="search" placeholder="🔍 사이트 이름이나 주소로 찾기">
+    <button id="openAdd" class="btn primary" hidden>＋ 사이트 추가</button>
+  </section>
+
+  <nav id="cats" class="cats"></nav>
+
+  <main id="grid" class="grid"></main>
+  <p id="empty" class="empty" hidden>아직 사이트가 없어요.</p>
+
+  <dialog id="addDialog">
+    <form id="addForm" method="dialog">
+      <h2>사이트 추가</h2>
+      <label>사이트 주소 <span class="need">*</span>
+        <input id="fUrl" type="text" placeholder="예: naver.com" required autocomplete="off">
+      </label>
+      <label>이름 (비우면 주소로 정해져요)
+        <input id="fTitle" type="text" placeholder="예: 네이버" maxlength="60" autocomplete="off">
+      </label>
+      <label>분류 (선택)
+        <input id="fCat" type="text" placeholder="예: 수업, 검색, 도구" maxlength="20" list="catList" autocomplete="off">
+        <datalist id="catList"></datalist>
+      </label>
+      <p id="formMsg" class="form-msg"></p>
+      <div class="row">
+        <button type="button" id="cancelAdd" class="btn ghost">취소</button>
+        <button type="submit" class="btn primary">추가하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
