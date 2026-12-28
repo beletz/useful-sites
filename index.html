@@ -33,8 +33,9 @@
   </p>
 
   <section class="tools">
-    <input id="search" type="search" placeholder="🔍 사이트 이름이나 주소로 찾기">
+    <input id="search" type="search" placeholder="🔍 이름이나 주소로 찾기">
     <button id="openAdd" class="btn primary" hidden>＋ 사이트 추가</button>
+    <button id="openFile" class="btn primary file" hidden>＋ 파일 올리기</button>
   </section>
 
   <nav id="cats" class="cats"></nav>
@@ -59,6 +60,28 @@
       <div class="row">
         <button type="button" id="cancelAdd" class="btn ghost">취소</button>
         <button type="submit" class="btn primary">추가하기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fileDialog">
+    <form id="fileForm" method="dialog">
+      <h2>파일 올리기</h2>
+      <p class="notice">⚠️ 올린 파일은 이 사이트에 들어온 <b>누구나</b> 내려받을 수 있어요. 학생 이름, 연락처, 성적이 든 파일은 올리지 마세요.</p>
+      <label>파일 (20MB까지) <span class="need">*</span>
+        <input id="upFile" type="file">
+      </label>
+      <label>이름 (비우면 파일 이름으로 정해져요)
+        <input id="upTitle" type="text" placeholder="예: 3단원 활동지" maxlength="60" autocomplete="off">
+      </label>
+      <label>분류 (선택)
+        <input id="upCat" type="text" placeholder="예: 수업, 학급경영" maxlength="20" list="catList" autocomplete="off">
+      </label>
+      <progress id="upBar" class="up-bar" max="1" value="0" aria-label="올린 정도" hidden></progress>
+      <p id="upMsg" class="form-msg" role="alert"></p>
+      <div class="row">
+        <button type="button" id="upCancel" class="btn ghost">취소</button>
+        <button type="submit" id="upSubmit" class="btn primary file">올리기</button>
       </div>
     </form>
   </dialog>

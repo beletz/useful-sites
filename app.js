@@ -1,11 +1,13 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initMemo, setMemos, setMemoError, clearMemos, hasMemo, openMemo } from "./memo.js";
+import { initFiles, downloadFile, removeFile, sizeText, extOf } from "./files.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const DEMO = String(firebaseConfig.apiKey || "").startsWith("여기에");
 
 const $ = (id) => document.getElementById(id);
 let sites = [];
+let files = [];
 let currentCat = "전체";
 let loggedIn = false;
 let store; // { add, remove, login, logout, watchMemos, setMemo, delMemo }
@@ -35,9 +37,14 @@ function colorFor(text) {
   return COLORS[h % COLORS.length];
 }
 
+// 방금 넣어서 아직 시각이 없는 것은 맨 앞으로
+const timeOf = (x) => (x.createdAt == null ? Infinity : x.createdAt.toMillis ? x.createdAt.toMillis() : x.createdAt);
+const byNewest = (a, b) => { const x = timeOf(a), y = timeOf(b); return x === y ? 0 : y - x; };
+
 function render() {
+  const items = [...sites, ...files.map((f) => ({ ...f, isFile: true }))].sort(byNewest);
   const q = $("search").value.trim().toLowerCase();
-  const cats = ["전체", ...new Set(sites.map((s) => s.category).filter(Boolean))];
+  const cats = ["전체", ...new Set(items.map((s) => s.category).filter(Boolean))];
   if (!cats.includes(currentCat)) currentCat = "전체";
 
   $("cats").replaceChildren(...cats.map((c) => {
@@ -50,27 +57,38 @@ function render() {
   }));
   $("catList").replaceChildren(...cats.slice(1).map((c) => Object.assign(document.createElement("option"), { value: c })));
 
-  const list = sites.filter((s) =>
+  const list = items.filter((s) =>
     (currentCat === "전체" || s.category === currentCat) &&
-    (!q || s.title.toLowerCase().includes(q) || s.url.toLowerCase().includes(q)));
+    (!q || s.title.toLowerCase().includes(q) || (s.isFile ? s.name : s.url).toLowerCase().includes(q)));
 
   $("grid").replaceChildren(...list.map((s, i) => {
     const a = document.createElement("a");
     a.className = "card";
-    a.href = s.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
+    if (s.isFile) {
+      a.href = "#";
+      a.title = s.name + " 내려받기";
+      a.onclick = (e) => { e.preventDefault(); downloadFile(s); };
+    } else {
+      a.href = s.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
     a.style.setProperty("--c", colorFor(s.category || s.title));
     if (!seen.has(s.id)) { a.classList.add("anim"); a.style.animationDelay = Math.min(i * 30, 300) + "ms"; seen.add(s.id); }
 
-    const img = document.createElement("img");
-    img.src = favicon(s.url);
-    img.alt = "";
-    img.loading = "lazy";
+    const img = document.createElement(s.isFile ? "span" : "img");
+    if (s.isFile) {
+      img.className = "file-icon";
+      img.textContent = extOf(s.name);
+    } else {
+      img.src = favicon(s.url);
+      img.alt = "";
+      img.loading = "lazy";
+    }
     img.onerror = () => { img.replaceWith(Object.assign(document.createElement("span"), { className: "letter", textContent: s.title[0] || "?" })); };
 
     const t = Object.assign(document.createElement("div"), { className: "title", textContent: s.title });
-    const h = Object.assign(document.createElement("div"), { className: "host", textContent: hostOf(s.url) });
+    const h = Object.assign(document.createElement("div"), { className: "host", textContent: s.isFile ? "⬇ 파일 · " + sizeText(s.size) : hostOf(s.url) });
     a.append(img, t, h);
     if (s.category) a.append(Object.assign(document.createElement("span"), { className: "tag", textContent: s.category }));
 
@@ -91,7 +109,7 @@ function render() {
         if (!confirm(`'${s.title}'을(를) 지울까요?`)) return;
         try {
           if (hasMemo(s.id)) await store.delMemo(s.id);
-          await store.remove(s.id);
+          if (s.isFile) await removeFile(s); else await store.remove(s.id);
           toast("지웠어요");
         } catch (err) { failToast(err); }
       };
@@ -101,7 +119,7 @@ function render() {
   }));
 
   $("empty").hidden = list.length > 0;
-  $("empty").textContent = sites.length ? "찾는 사이트가 없어요." : "아직 사이트가 없어요.";
+  $("empty").textContent = items.length ? "찾는 것이 없어요." : "아직 아무것도 없어요.";
 }
 
 function setLoggedIn(user) {
@@ -109,6 +127,7 @@ function setLoggedIn(user) {
   $("loginBtn").hidden = loggedIn;
   $("logoutBtn").hidden = !loggedIn;
   $("openAdd").hidden = !loggedIn;
+  $("openFile").hidden = !loggedIn;
   $("who").textContent = user ? (user.displayName || user.email || "관리자") + " 님" : "";
   if (stopMemos) { stopMemos(); stopMemos = null; }
   clearMemos();
@@ -151,12 +170,19 @@ function demoStore() {
   render();
   const MKEY = "useful-sites-demo-memos";
   let memoCb = null;
+  const parts = new Map(); // 연습 모드의 파일은 새로고침하면 사라져요
   const memoMap = () => JSON.parse(localStorage.getItem(MKEY) || "{}");
   const memoSave = (m) => { localStorage.setItem(MKEY, JSON.stringify(m)); if (memoCb) memoCb(m); };
   return {
     watchMemos: (cb, _onErr) => { memoCb = cb; cb(memoMap()); return () => { memoCb = null; }; },
     setMemo: async (id, box) => memoSave({ ...memoMap(), [id]: box }),
     delMemo: async (id) => { const m = memoMap(); delete m[id]; memoSave(m); },
+    newFileId: () => "f" + Date.now(),
+    putPart: async (id, n, bytes) => { parts.set(id + "/" + n, bytes); },
+    getPart: async (id, n) => parts.get(id + "/" + n),
+    delPart: async (id, n) => { parts.delete(id + "/" + n); },
+    putFile: async (id, d) => { files = [{ ...d, id, createdAt: Date.now() }, ...files]; render(); },
+    delFile: async (id) => { files = files.filter((f) => f.id !== id); render(); },
     add: async (d) => save([{ ...d, id: String(Date.now()), createdAt: Date.now() }, ...sites]),
     remove: async (id) => save(sites.filter((s) => s.id !== id)),
     login: async () => setLoggedIn({ displayName: "연습 관리자" }),
@@ -181,6 +207,19 @@ async function firebaseStore() {
     render();
   }, (err) => { console.error(err); toast("사이트 목록을 못 불러왔어요"); });
 
+  const fileCol = fs.collection(db, "files");
+  const partDoc = (id, n) => fs.doc(db, "files", id, "parts", String(n));
+  let filesOn = false;
+  function watchFiles() {
+    if (filesOn) return;
+    filesOn = true;
+    fs.onSnapshot(fs.query(fileCol, fs.orderBy("createdAt", "desc")), (snap) => {
+      files = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      render();
+    }, (err) => { filesOn = false; console.error("파일 목록 불러오기 실패:", err); });
+  }
+  watchFiles();
+
   const memoCol = fs.collection(db, "memos");
   // 로그인 화면에서 돌아왔을 때 결과 받기
   au.getRedirectResult(auth).catch((e) => { console.error(e); toast("로그인하지 못했어요. 다시 해 주세요"); });
@@ -195,6 +234,19 @@ async function firebaseStore() {
     }, (err) => { console.error("메모 불러오기 실패:", err); onErr(err); }),
     setMemo: (id, box) => fs.setDoc(fs.doc(db, "memos", id), { ...box, updatedAt: fs.serverTimestamp() }),
     delMemo: (id) => fs.deleteDoc(fs.doc(db, "memos", id)),
+    newFileId: () => fs.doc(fileCol).id,
+    putPart: (id, n, bytes) => fs.setDoc(partDoc(id, n), { data: fs.Bytes.fromUint8Array(bytes) }),
+    getPart: async (id, n) => {
+      const d = await fs.getDoc(partDoc(id, n));
+      if (!d.exists()) throw new Error("파일 조각이 없어요: " + n);
+      return d.data().data.toUint8Array();
+    },
+    delPart: (id, n) => fs.deleteDoc(partDoc(id, n)),
+    putFile: async (id, d) => {
+      await fs.setDoc(fs.doc(db, "files", id), { ...d, createdAt: fs.serverTimestamp() });
+      watchFiles(); // 규칙을 나중에 게시해서 목록 듣기가 멈춰 있었으면 다시 시작
+    },
+    delFile: (id) => fs.deleteDoc(fs.doc(db, "files", id)),
     add: (d) => fs.addDoc(col, { ...d, createdAt: fs.serverTimestamp() }),
     remove: (id) => fs.deleteDoc(fs.doc(db, "sites", id)),
     login: async () => {
@@ -237,6 +289,8 @@ $("addForm").addEventListener("submit", async (e) => {
   } catch (err) { failToast(err); }
   finally { if (btn) btn.disabled = false; }
 });
+
+initFiles({ store: () => store, toast });
 
 initMemo({
   setMemo: (id, box) => store.setMemo(id, box),

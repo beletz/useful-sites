@@ -1,9 +1,9 @@
 // 앱이 인터넷이 잠깐 끊겨도 열리게 해 주는 파일
 // 늘 인터넷에서 새 파일을 먼저 받고, 안 될 때만 저장해 둔 파일을 써요.
 // (그래서 GitHub에 고쳐 올리면 앱도 바로 새 내용이 돼요)
-const CACHE = "useful-sites-v1";
+const CACHE = "useful-sites-v2";
 const FILES = [
-  "./", "./index.html", "./style.css", "./app.js", "./memo.js", "./pwa.js",
+  "./", "./index.html", "./style.css", "./app.js", "./memo.js", "./files.js", "./pwa.js",
   "./firebase-config.js", "./manifest.json",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png",
 ];
