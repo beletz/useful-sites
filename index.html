@@ -40,7 +40,16 @@
 
   <nav id="cats" class="cats"></nav>
 
-  <main id="grid" class="grid"></main>
+  <main>
+    <section id="siteGroup" class="group" aria-labelledby="siteHead" hidden>
+      <h2 id="siteHead">🌐 사이트 <span id="siteCount" class="count"></span></h2>
+      <div id="siteGrid" class="grid"></div>
+    </section>
+    <section id="fileGroup" class="group files" aria-labelledby="fileHead" hidden>
+      <h2 id="fileHead">📁 파일 <span id="fileCount" class="count"></span></h2>
+      <div id="fileGrid" class="grid"></div>
+    </section>
+  </main>
   <p id="empty" class="empty" hidden>아직 사이트가 없어요.</p>
 
   <dialog id="addDialog">

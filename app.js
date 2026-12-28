@@ -61,7 +61,7 @@ function render() {
     (currentCat === "전체" || s.category === currentCat) &&
     (!q || s.title.toLowerCase().includes(q) || (s.isFile ? s.name : s.url).toLowerCase().includes(q)));
 
-  $("grid").replaceChildren(...list.map((s, i) => {
+  const makeCard = (s, i) => {
     const a = document.createElement("a");
     a.className = "card";
     if (s.isFile) {
@@ -116,7 +116,14 @@ function render() {
       a.append(del);
     }
     return a;
-  }));
+  };
+
+  // 사이트와 파일을 따로 묶어서 보여 줘요. 보여 줄 것이 없는 묶음은 숨겨요
+  for (const [name, group] of [["site", list.filter((s) => !s.isFile)], ["file", list.filter((s) => s.isFile)]]) {
+    $(name + "Group").hidden = !group.length;
+    $(name + "Count").textContent = group.length;
+    $(name + "Grid").replaceChildren(...group.map(makeCard));
+  }
 
   $("empty").hidden = list.length > 0;
   $("empty").textContent = items.length ? "찾는 것이 없어요." : "아직 아무것도 없어요.";
